@@ -3,7 +3,7 @@
 ; uses and installs the missing ones with winget (Windows may ask permission for some), adds the right-click
 ; menu, then opens Recast.
 
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 
 [Setup]
 AppId={{866B86CD-85BD-4ECD-8EF2-8764A4C84189}

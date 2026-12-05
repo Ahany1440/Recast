@@ -5,6 +5,7 @@ import tempfile
 import time
 from pathlib import Path
 
+from . import pptx_fix
 from .tools import ConversionError, Timeout, require, run
 
 # Own profile so a LibreOffice window you have open doesn't block conversions.
@@ -42,6 +43,8 @@ def convert(src, out_dir, fmt, opts):
     soffice = require("soffice")
     work = Path(out_dir) / "_lo"
     work.mkdir(exist_ok=True)
+    if Path(src).suffix.lower() == ".pptx":
+        src = _fixed_pptx(src, work)
     args = [soffice, f"-env:UserInstallation={PROFILE.as_uri()}", "--headless", "--norestore",
             "--convert-to", FILTERS.get(fmt, fmt), "--outdir", work, src]
     with one_at_a_time():
@@ -55,6 +58,17 @@ def convert(src, out_dir, fmt, opts):
     if not out.exists() or out.stat().st_size == 0:
         raise ConversionError("LibreOffice could not convert this file (it may be damaged or password-protected).")
     return [out.replace(Path(out_dir) / out.name)]
+
+
+def _fixed_pptx(src, work):
+    """A repaired copy (same name, so the output name is unchanged); the original if repair fails."""
+    fixed = work / "_fix" / Path(src).name
+    fixed.parent.mkdir(exist_ok=True)
+    try:
+        pptx_fix.fix(src, fixed)
+        return fixed
+    except Exception:  # noqa: BLE001 - an odd file must still convert, just without the repairs
+        return src
 
 
 def to_pdf_then(src, out_dir, fmt, opts, then):
