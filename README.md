@@ -19,7 +19,7 @@ No server, no internet, no uploads. Everything runs on your PC with free, open-s
 ## Contents
 
 1. [What it can do](#what-it-can-do)
-2. [Install (5 minutes)](#install)
+2. [Install](#install)
 3. [Using it](#using-it)
 4. [How it works (the tutorial part)](#how-it-works)
 5. [Add your own conversion](#add-your-own-conversion)
@@ -50,7 +50,25 @@ No server, no internet, no uploads. Everything runs on your PC with free, open-s
 
 ## Install
 
-### 1. Install the converters
+### The easy way: the installer
+
+Download **RecastSetup.exe** from [Releases](https://github.com/Ahany1440/Recast/releases/latest) and run it. It:
+
+- checks which of the free helper programs (LibreOffice, Pandoc, FFmpeg, Tesseract, ExifTool) you already have,
+  and installs the missing ones with winget (untick any you don't want),
+- installs Recast for your account only, with no admin rights needed and no Python required,
+- adds the right-click menu, **Recast** in the Start Menu and **Send to → Recast**,
+- opens Recast.
+
+The installer isn't code-signed yet, so Windows may show **"Windows protected your PC"**. Click **More info →
+Run anyway**. The right-click entry is under **Show more options** on Windows 11; for the new top-level menu, use
+the steps below.
+
+### From source
+
+Use this route to change the code or to get the entry in the new Windows 11 menu.
+
+#### 1. Install the converters
 
 Recast drives these free programs. Open **Terminal** and run:
 
@@ -66,7 +84,7 @@ winget install OliverBetz.ExifTool
 You can skip any of the last five. The app turns off only the formats that need the missing program
 and tells you how to install it.
 
-### 2. Download Recast
+#### 2. Download Recast
 
 Click **Code → Download ZIP** above and unzip it somewhere **permanent**, for example `C:\Tools\Recast`.
 The right-click menu points to this folder. If you move it later, run `install.bat` again.
@@ -77,7 +95,7 @@ Or with git:
 git clone https://github.com/Ahany1440/recast.git "C:\Tools\Recast"
 ```
 
-### 3. Turn on Developer Mode (for the Windows 11 menu)
+#### 3. Turn on Developer Mode (for the Windows 11 menu)
 
 **Settings → System → For developers → Developer Mode → On.**
 
@@ -85,7 +103,7 @@ Windows 11 only lets packaged apps into its new right-click menu. Developer Mode
 menu package register without a paid code-signing certificate. Skip this step and the entry still
 appears under **Show more options**.
 
-### 4. Run `install.bat`
+#### 4. Run `install.bat`
 
 Double-click it. The first run takes a few minutes while it sets up Python packages. It adds:
 
@@ -263,7 +281,10 @@ Password-protected PDFs must be unlocked first. Word/PowerPoint → PDF uses the
 
 ## Uninstall
 
-Run `uninstall.bat` (it removes both menus, Send To and the Start Menu entry), then delete the folder.
+Installed with RecastSetup.exe: **Settings → Apps → Installed apps → Recast → Uninstall**. It removes the menu,
+Send To and the Start Menu entry. The helper programs stay; uninstall them the same way if you want.
+
+From source: run `uninstall.bat` (it removes both menus, Send To and the Start Menu entry), then delete the folder.
 
 ---
 
@@ -272,7 +293,7 @@ Run `uninstall.bat` (it removes both menus, Send To and the Start Menu entry), t
 ```
 .venv\Scripts\python -m pytest tests     # ~240 tests, about a minute
 build_menu.bat                           # rebuild menu\FileConverterMenu.dll (needs MinGW g++)
-build_exe.bat                            # optional standalone .exe (PyInstaller)
+build_exe.bat                            # dist\Recast\Recast.exe, then dist\RecastSetup.exe (needs Inno Setup)
 python assets\draw_logo.py assets         # redraw the icon
 ```
 

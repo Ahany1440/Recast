@@ -105,6 +105,10 @@ def stylesheet(c):
 
 def main():
     args = sys.argv[1:]
+    if args[:1] in (["--install-menu"], ["--uninstall-menu"]):  # run by the installer, no window
+        import shell
+        shell.install() if args[0] == "--install-menu" else shell.uninstall()
+        return
     try:
         import PySide6  # noqa: F401
     except ImportError:
