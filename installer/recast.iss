@@ -3,7 +3,7 @@
 ; uses and installs the missing ones with winget (Windows may ask permission for some), adds the right-click
 ; menu, then opens Recast.
 
-#define AppVersion "1.0.1"
+#define AppVersion "1.0.2"
 
 [Setup]
 AppId={{866B86CD-85BD-4ECD-8EF2-8764A4C84189}
@@ -50,6 +50,7 @@ Filename: "{code:WingetPath}"; Parameters: "install --id OliverBetz.ExifTool -e 
 Filename: "{code:WingetPath}"; Parameters: "install --id TheDocumentFoundation.LibreOffice -e --silent --accept-package-agreements --accept-source-agreements"; StatusMsg: "Installing LibreOffice. It's a big download, so this can take several minutes..."; Flags: runhidden waituntilterminated; Check: WantTool(0)
 Filename: "{app}\Recast.exe"; Parameters: "--install-menu"; StatusMsg: "Adding Recast to the right-click menu..."; Flags: runhidden waituntilterminated
 Filename: "{app}\Recast.exe"; Description: "Open Recast"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\Recast.exe"; Flags: nowait; Check: IsUpdate
 
 [UninstallRun]
 Filename: "{app}\Recast.exe"; Parameters: "--uninstall-menu"; Flags: runhidden waituntilterminated; RunOnceId: "RemoveMenu"
@@ -140,9 +141,14 @@ begin
   end;
 end;
 
+function IsUpdate(): Boolean;
+begin
+  Result := ExpandConstant('{param:UPDATE|0}') = '1';  { started by Recast's "Check for updates" }
+end;
+
 function WantTool(I: Integer): Boolean;
 begin
-  Result := (Winget <> '') and (not ToolFound[I]) and ToolPage.Values[I];
+  Result := (Winget <> '') and (not ToolFound[I]) and ToolPage.Values[I] and not IsUpdate();
 end;
 
 procedure InitializeWizard();

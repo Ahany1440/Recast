@@ -68,8 +68,9 @@ def _ltr_paragraphs(root):
 
 
 def _ltr_tables(root):
-    """Puts a right-to-left table's columns in the order PowerPoint shows them. Cell text moves;
-    cell looks (fills, borders) stay where they are, as PowerPoint lays those out by position."""
+    """Puts a right-to-left table's columns in the order PowerPoint shows them. Whole cells move, and
+    what PowerPoint measures from the right edge in such tables (left/right borders, the slice of a
+    picture spread across the cells) is mirrored."""
     changed = False
     for tbl in root.iter(f"{{{A}}}tbl"):
         tblpr = tbl.find("a:tblPr", NS)
@@ -85,13 +86,17 @@ def _ltr_tables(root):
         grid.extend(reversed(cols))
         for tr in tbl.findall("a:tr", NS):
             cells = tr.findall("a:tc", NS)
-            bodies = [tc.find("a:txBody", NS) for tc in cells]
-            for tc, body in zip(cells, reversed(bodies)):
-                old = tc.find("a:txBody", NS)
-                if old is not None:
-                    tc.remove(old)
-                if body is not None:
-                    tc.insert(0, body)
+            at = list(tr).index(cells[0]) if cells else 0
+            for tc in cells:
+                tr.remove(tc)
+                for ln in tc.xpath("a:tcPr/a:lnL | a:tcPr/a:lnR", namespaces=NS):
+                    ln.tag = f"{{{A}}}lnR" if ln.tag.endswith("lnL") else f"{{{A}}}lnL"
+                for rect in tc.xpath("a:tcPr/a:blipFill/a:stretch/a:fillRect", namespaces=NS):
+                    left, right = rect.get("l"), rect.get("r")
+                    for k, v in (("l", right), ("r", left)):
+                        rect.set(k, v) if v is not None else rect.attrib.pop(k, None)
+            for i, tc in enumerate(reversed(cells)):
+                tr.insert(at + i, tc)
         tblpr.set("rtl", "0")
         changed = True
     return changed

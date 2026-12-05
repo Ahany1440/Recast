@@ -117,13 +117,16 @@ def main():
         G.main()  # the light Tk popup (or, without PySide6, the Tk window); it reads the same sys.argv
         return
 
-    from PySide6.QtCore import QObject, QSize, Qt, Signal
-    from PySide6.QtGui import QColor, QIcon, QPainter
+    import subprocess
+
+    from PySide6.QtCore import QObject, QSize, Qt, QUrl, Signal
+    from PySide6.QtGui import QColor, QDesktopServices, QIcon, QPainter
     from PySide6.QtWidgets import (QAbstractButton, QApplication, QComboBox, QFileDialog, QFrame, QGraphicsOpacityEffect, QGridLayout,
                                    QHBoxLayout, QLabel, QLineEdit, QMenu, QMessageBox, QProgressBar, QPushButton,
                                    QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget)
     import converters
     import shell
+    import updater
     from converters.tools import ALREADY_SMALL, status
 
     def repolish(w):
@@ -174,6 +177,7 @@ def main():
         """Worker thread -> window: Qt signals cross threads safely."""
         row = Signal(object, str, str, str)
         finished = Signal()
+        update = Signal(str, object)  # update check: step, result
 
     class FileRow(QFrame):
         """One file: type badge, name, size and status, a progress line while it converts."""
@@ -255,6 +259,7 @@ def main():
             self.bus = Bus()
             self.bus.row.connect(self.set_row)
             self.bus.finished.connect(self.batch_done)
+            self.bus.update.connect(self.update_step)
 
             self.setWindowTitle("Recast")
             icon = QIcon(str(HERE / "assets" / "icon.ico"))
@@ -289,6 +294,15 @@ def main():
             s = QVBoxLayout(self.settings)
             s.setContentsMargins(24, 0, 24, 12)
             toggles = QHBoxLayout()
+            version = QLabel(f"Recast {updater.VERSION}")
+            version.setObjectName("muted")
+            toggles.addWidget(version)
+            toggles.addSpacing(10)
+            self.update_btn = QPushButton("Check for updates")
+            self.update_btn.setObjectName("link")
+            self.update_btn.setCursor(Qt.PointingHandCursor)
+            self.update_btn.clicked.connect(self.check_updates)
+            toggles.addWidget(self.update_btn)
             toggles.addStretch()
             self.dark_switch = Switch("Dark mode", self)
             self.dark_switch.setChecked(self.theme == "dark")
@@ -856,6 +870,49 @@ def main():
             self.menu_switch.blockSignals(True)
             self.menu_switch.setChecked(shell.is_installed())
             self.menu_switch.blockSignals(False)
+
+        def check_updates(self):
+            self.update_btn.setEnabled(False)
+            self.update_btn.setText("Checking…")
+
+            def work():
+                try:
+                    self.bus.update.emit("found", updater.latest())
+                except Exception:  # noqa: BLE001 - offline, GitHub down, rate limit: all the same to the user
+                    self.bus.update.emit("error", "Couldn't check. Are you online?")
+            threading.Thread(target=work, daemon=True).start()
+
+        def update_step(self, step, value):
+            btn = self.update_btn
+            if step == "found" and value is None:
+                btn.setText("You're up to date")
+            elif step == "found":
+                ver, url, sha = value
+                if not updater.FROZEN:  # running from source: there's no installed copy to replace
+                    btn.setText(f"Recast {ver} is out")
+                    if QMessageBox.question(self, "Recast", f"Recast {ver} is available.\n\nYou're running Recast from "
+                                            "source, so update it with git pull. Open the release page?") == QMessageBox.Yes:
+                        QDesktopServices.openUrl(QUrl(updater.PAGE))
+                elif QMessageBox.question(self, "Recast", f"Recast {ver} is available.\n\nUpdate now? Recast will close, "
+                                          "update, and open again. Your settings stay as they are.") == QMessageBox.Yes:
+                    btn.setText("Downloading…")
+
+                    def work():
+                        try:
+                            self.bus.update.emit("ready", updater.download(url, sha))
+                        except Exception as e:  # noqa: BLE001
+                            self.bus.update.emit("error", f"Update failed: {e}")
+                    threading.Thread(target=work, daemon=True).start()
+                    return
+                else:
+                    btn.setText("Check for updates")
+            elif step == "ready":
+                subprocess.Popen([str(value), "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/UPDATE=1"])
+                QApplication.quit()
+                return
+            else:
+                btn.setText(value)
+            btn.setEnabled(True)
 
     app = QApplication(sys.argv[:1])
     window = Window(args)
