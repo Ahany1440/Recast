@@ -1,0 +1,28 @@
+// Version details Windows shows in a file's Properties, so the DLL says what it is.
+#include <winver.h>
+
+1 VERSIONINFO
+FILEVERSION 1,0,0,0
+PRODUCTVERSION 1,0,0,0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_DLL
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Recast"
+      VALUE "FileDescription", "Recast right-click menu"
+      VALUE "FileVersion", "1.0.0.0"
+      VALUE "InternalName", "FileConverterMenu"
+      VALUE "LegalCopyright", "MIT License"
+      VALUE "OriginalFilename", "FileConverterMenu.dll"
+      VALUE "ProductName", "Recast"
+      VALUE "ProductVersion", "1.0.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
