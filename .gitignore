@@ -11,3 +11,6 @@ linkedin-post/
 
 # create this empty file to hide the "runs on this computer" line in the window
 hide-privacy-note
+
+# Cloudflare deploy cache (holds account details)
+.wrangler/

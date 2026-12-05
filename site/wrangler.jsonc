@@ -1,0 +1,6 @@
+// Deploys this folder as a static site on Cloudflare: cd site && wrangler deploy
+{
+  "name": "get",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}

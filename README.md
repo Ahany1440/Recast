@@ -9,6 +9,8 @@ next to the original. The app opens for anything else: images, audio, video, spr
 
 No server, no internet, no uploads. Everything runs on your PC with free, open-source tools.
 
+**Download:** [get.recast-app.workers.dev](https://get.recast-app.workers.dev)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/app-dark.png">
   <img alt="The Recast window: your files on the left, formats to convert to on the right" src="docs/app-light.png">
@@ -294,6 +296,7 @@ From source: run `uninstall.bat` (it removes both menus, Send To and the Start M
 .venv\Scripts\python -m pytest tests     # ~240 tests, about a minute
 build_menu.bat                           # rebuild menu\FileConverterMenu.dll (needs MinGW g++)
 build_exe.bat                            # dist\Recast\Recast.exe, then dist\RecastSetup.exe (needs Inno Setup)
+cd site && wrangler deploy               # publish the website (Cloudflare)
 python assets\draw_logo.py assets         # redraw the icon
 ```
 
