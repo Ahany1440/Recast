@@ -90,3 +90,18 @@ def test_right_click_menu_entries():
     assert cmd.endswith('--convert docx "%1"') and "pythonw.exe" in cmd and (".pyw" in cmd)
     assert [label for _, label, _ in entries["docx"]] == ["Open in Recast…", "PDF", "PPTX", "Remove metadata", "Smaller file"]
     assert [label for _, label, _ in entries["mp3"]] == ["Open in Recast…", "WAV", "Remove metadata", "Smaller file"]  # no basics: falls back
+
+
+def test_ffmpeg_retries_odd_audio_layout_as_stereo(monkeypatch):
+    from converters import tools
+    calls = []
+
+    def fake_run(args, timeout):
+        calls.append(args)
+        if len(calls) == 1:
+            e = tools.ConversionError("Terminating thread with return code -22")
+            e.log = "Input channel layout '2 channels (LFE+LFE2)' is not supported"
+            raise e
+    monkeypatch.setattr(tools, "run", fake_run)
+    tools.ffmpeg(["ffmpeg", "-i", "in.mp4", "out.mp4"], 10)
+    assert calls[1] == ["ffmpeg", "-i", "in.mp4", "-af", "channelmap=channel_layout=stereo", "out.mp4"]

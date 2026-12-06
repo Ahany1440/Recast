@@ -8,7 +8,7 @@ import io
 import zipfile
 from pathlib import Path
 
-from .tools import ALREADY_SMALL, ConversionError, require, run
+from .tools import ALREADY_SMALL, ConversionError, ffmpeg, require, run
 
 OFFICE = {"docx", "xlsx", "pptx"}
 IMAGES = ["png", "jpg", "webp", "tiff", "heic"]  # BMP/GIF/ICO have nothing worth squeezing
@@ -131,7 +131,7 @@ def _media(src, out, ext, strong, opts):
             args += ["-vf", f"scale=-2:'min({VIDEO_HEIGHT[strong]},ih)'"]
     else:
         args += ["-vn", *AUDIO_ARGS[ext][strong]]
-    run(args + [out], opts["_timeout"])
+    ffmpeg(args + [out], opts["_timeout"])
 
 
 def convert(src, out_dir, fmt, opts):

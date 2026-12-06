@@ -90,5 +90,18 @@ def run(args, timeout):
         raise Timeout(f"Took longer than {int(timeout)} seconds and was stopped.")
     if p.returncode != 0:
         msg = (err or out).strip().splitlines()
-        raise ConversionError(msg[-1] if msg else f"Program exited with code {p.returncode}.")
+        e = ConversionError(msg[-1] if msg else f"Program exited with code {p.returncode}.")
+        e.log = err or out
+        raise e
     return out
+
+
+def ffmpeg(args, timeout):
+    """run() for FFmpeg. Some downloaded videos switch their audio to a speaker layout FFmpeg can't
+    resample ("2 channels (LFE+LFE2)"), usually in the last frames; retry calling it plain stereo."""
+    try:
+        return run(args, timeout)
+    except ConversionError as e:
+        if "2 channels (" not in getattr(e, "log", "") or "-an" in args:
+            raise
+        return run([*args[:-1], "-af", "channelmap=channel_layout=stereo", args[-1]], timeout)

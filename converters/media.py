@@ -1,7 +1,7 @@
 """Audio and video with FFmpeg."""
 from pathlib import Path
 
-from .tools import require, run
+from .tools import ffmpeg, require
 
 AUDIO_CODEC = {
     "mp3": ["-c:a", "libmp3lame", "-q:a", "2"],
@@ -31,5 +31,5 @@ def convert(src, out_dir, fmt, opts):
         args += ["-vn", *AUDIO_CODEC[fmt]]
     if scale:
         args += ["-vf", ",".join(scale)]
-    run(args + [out], opts["_timeout"])
+    ffmpeg(args + [out], opts["_timeout"])
     return [out]

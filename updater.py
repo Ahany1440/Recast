@@ -8,7 +8,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.0.2"  # keep in step with AppVersion in installer/recast.iss
+VERSION = "1.0.3"  # keep in step with AppVersion in installer/recast.iss
 REPO = "Ahany1440/Recast"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGE = f"https://github.com/{REPO}/releases/latest"
