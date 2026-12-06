@@ -5,10 +5,11 @@ import hashlib
 import json
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
-VERSION = "1.0.3"  # keep in step with AppVersion in installer/recast.iss
+VERSION = "1.0.4"  # keep in step with AppVersion in installer/recast.iss
 REPO = "Ahany1440/Recast"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGE = f"https://github.com/{REPO}/releases/latest"
@@ -37,12 +38,24 @@ def download(url, sha256):
     if not sha256:
         raise ValueError("GitHub didn't list a fingerprint for this download")
     path = Path(tempfile.mkdtemp(prefix="recast-update-")) / "RecastSetup.exe"
+    path.touch()
+    for attempt in range(5):  # Wi-Fi drops mid-download: carry on from where it stopped
+        done = path.stat().st_size
+        headers = {"User-Agent": "Recast", **({"Range": f"bytes={done}-"} if done else {})}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
+                with open(path, "ab" if r.status == 206 else "wb") as f:  # 200: server sent it all again
+                    while chunk := r.read(1 << 20):
+                        f.write(chunk)
+            break
+        except OSError:  # connection reset, timeout, URLError
+            if attempt == 4:
+                raise ConnectionError("the connection kept dropping. Try again in a minute") from None
+            time.sleep(2 * (attempt + 1))
     h = hashlib.sha256()
-    req = urllib.request.Request(url, headers={"User-Agent": "Recast"})
-    with urllib.request.urlopen(req, timeout=60) as r, open(path, "wb") as f:
-        while chunk := r.read(1 << 20):
+    with open(path, "rb") as f:
+        while chunk := f.read(1 << 20):
             h.update(chunk)
-            f.write(chunk)
     if h.hexdigest() != sha256.lower():
         path.unlink()
         raise ValueError("the download doesn't match GitHub's fingerprint, so it wasn't run")
